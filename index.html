@@ -1,15 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Saksham — Developer</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23bd4225%22 d=%22M0 0H32V32H0Z%22/%3E%3Ctext x=%228%22 y=%2225%22 font-size=%2226%22 fill=%22white%22%3ES%3C/text%3E%3C/svg%3E"><title>Saksham — Mountain Passage</title>
+<style>
+*{box-sizing:border-box}html{background:#271b20;color:#fff4dd;font:15px Arial,sans-serif}body{margin:0;height:850vh}canvas,.shade{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
+.shade{background:linear-gradient(90deg,#140e14d9,transparent 61%),linear-gradient(#140e1480,transparent 20%,transparent 73%,#120c11de)}
+header,footer{position:fixed;left:5vw;right:5vw;display:flex;align-items:center;justify-content:space-between;gap:22px}header{top:5vh}footer{bottom:5vh}
+button,a{background:none;border:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:none}
+button:hover,a:hover{color:#ffab7a}
+.brand{font:24px Georgia;margin-right:auto}.seal{background:#b83821;display:inline-grid;place-items:center;width:36px;height:38px;margin-right:12px;border:1px solid #fd9a69;outline:1px solid #bb3d25;outline-offset:2px}
+small,footer,header button:not(.brand){font:11px monospace;text-transform:uppercase;letter-spacing:.16em}
+main{position:fixed;top:49%;left:7vw;transform:translateY(-50%);width:45vw;text-shadow:0 2px 24px #1b0f11}
+h1{font:normal clamp(60px,7.2vw,144px)/.99 Georgia;letter-spacing:-.065em;margin:22px 0}
+h1.home{font-size:10vw}i{color:#ff6741}p{line-height:1.6;font-size:clamp(16px,1.35vw,22px);max-width:36ch;color:#f6e9da}
+.links{display:flex;flex-wrap:wrap;gap:18px;margin-top:30px}.links>*{border-bottom:1px solid #f79668;padding-bottom:7px}
+nav{display:flex;align-items:center;gap:3px}nav button{width:32px;height:40px}nav button:after{content:'';width:6px;height:6px;display:block;margin:auto;transform:rotate(45deg);background:#eeded594}nav [aria-current=true]:after{background:#ff7044;outline:1px solid coral;outline-offset:4px}
+dialog{background:#20191afc;color:inherit;border:1px solid #876453;padding:32px;width:min(450px,94vw)}dialog::backdrop{background:#100909ac}dialog button,dialog a{display:block;margin:13px 0;font:24px Georgia}details{margin-top:20px;cursor:pointer}details a{font:16px Arial}
+@media(max-width:730px){main{width:88%;top:auto;bottom:15%;transform:none}h1,h1.home{font-size:14vw;margin:13px 0}.shade{background:linear-gradient(#130e1380,transparent 25%,#140e14bf 60%,#140e14f5)}header{gap:12px}.brand{font-size:19px}.seal{width:26px;height:30px}small,footer,header button:not(.brand){font-size:10px;letter-spacing:.08em}footer{gap:6px}nav button{width:23px}.links{margin-top:16px}p{margin:10px 0}.count{display:none}}
+.vapour{position:fixed;left:-26px;top:-26px;width:52px;height:52px;opacity:0;pointer-events:none;z-index:9999;background:radial-gradient(ellipse at 46% 50%,#fffef3,transparent 48%),radial-gradient(ellipse at 70% 47%,#c4edff99,transparent 34%);filter:blur(3px)}
+@media(pointer:fine){html,body,dialog,button,a,summary{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='white'/%3E%3Cstop offset='.32' stop-color='%23d5f5ff' stop-opacity='.53'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='22' cy='22' r='22' fill='url(%23g)'/%3E%3Ccircle cx='22' cy='22' r='2.7' stroke='%23485864' fill='white'/%3E%3C/svg%3E") 22 22,auto}}
+@media(min-width:731px){.shade{background:linear-gradient(90deg,#100d14ed,transparent 64%),linear-gradient(#130f1899,transparent 26%,transparent 70%,#130d13e8)}}
+</style></head><body>
+<canvas></canvas><div class="shade"></div>
+<header><button class="brand" data-go="0"><span class="seal">S</span>Saksham</button><button data-go="5">Contact ↗</button><button id="menu">Index ☰</button></header>
+<main aria-live="polite"></main><footer><button id="next">Scroll to explore ↓</button><nav></nav><span class="count"></span></footer>
+<dialog><button id="close">Close ×</button><section></section><details><summary>Project archive</summary></details></dialog>
+<script type="module" src="./app.js"></script></body></html>
+
