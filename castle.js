@@ -192,6 +192,7 @@ export function castle(scene,renderer){
   }
  }
  batch(root)
+ const transition=new T.Color()
  const key=new T.SpotLight(0xffe0b5,260,22,.95,.68,1.5)
  key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.028
  const fill=new T.PointLight(0xff9351,38,12,1.7)
@@ -199,14 +200,20 @@ export function castle(scene,renderer){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  return (travel,time)=>{
   const distance=28*travel
-  const i=T.MathUtils.clamp(Math.round(travel)-1,0,3)
+  const chapter=T.MathUtils.clamp(travel-1,0,3)
+  const i=Math.floor(chapter),next=Math.min(3,i+1)
+  const mix=T.MathUtils.smootherstep(chapter-i,.32,.85)
   const blend=T.MathUtils.smoothstep(distance,13,21)*(1-T.MathUtils.smoothstep(distance,120,130))
   halls.forEach((g,j)=>g.visible=Math.abs(distance-28*(j+1))<33)
   front.visible=distance<22
-  for(const {door,side,z} of doors)door.position.x=side*(1+2.05*(1-T.MathUtils.smoothstep(Math.abs(distance+z),2.6,10.5)))
+  for(const {door,side,z} of doors){
+   const gap=Math.abs(distance+z)
+   const open=z===-18?1-T.MathUtils.smootherstep(gap,.96,5.8):1-T.MathUtils.smootherstep(gap,2,10)
+   door.position.x=side*(1+2.05*open)
+  }
   key.position.set(-2,5.3,-distance+.4);key.target.position.set(4,1,-distance-5)
-  key.color.set(pools[i]);key.intensity=blend*185
-  fill.position.set(2,2.3,-distance-3);fill.color.set(accents[i]);fill.intensity=blend*(24+Math.sin(time*4))
+  key.color.set(pools[i]).lerp(transition.set(pools[next]),mix);key.intensity=blend*185
+  fill.position.set(2,2.3,-distance-3);fill.color.set(accents[i]).lerp(transition.set(accents[next]),mix);fill.intensity=blend*(24+Math.sin(time*4))
   motions.forEach(f=>f(time))
   return blend
  }

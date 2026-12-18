@@ -1,3 +1,4 @@
+import {approach,fountain} from './garden.js'
 import {castle,rooms} from './castle.js'
 import './mist.js'
 import {trunk,cliff} from './materials.js'
@@ -55,6 +56,7 @@ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
 const batches=new Map(),dummy=new T.Object3D()
 const box=new T.BoxGeometry(),rock=cliff,cone=new T.CylinderGeometry(.38,1,1,8),pole=new T.CylinderGeometry(.48,.52,1,12)
 function add(g,c,x,y,z,w,h,d,a=0,b=0,r=0){
+ if(x>3 && z>-29 && z<4 && g!==trunk && g!==canopy)return
  dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(a,b,r);dummy.updateMatrix()
  if(!batches.has(g))batches.set(g,[])
  batches.get(g).push([dummy.matrix.clone(),new T.Color(c)])
@@ -88,6 +90,7 @@ function tower(x,y,z,floors){
  add(cone,ink,x,y+floors*2.55+1.5,z,.26,3,.26)
 }
 function tree(x,y,z,h){
+ if(x>3 && z>-29 && z<4)z=-33-x*.65
  const s=Math.sign(x)
  add(trunk,ink,x,y+h*.38,z,h*.061,h*.83,h*.061,0,0,s*.18)
  for(let j=0;j<12;j++){
@@ -102,8 +105,10 @@ function tree(x,y,z,h){
 }
 for(let j=0;j<365;j++){
  const z=6-j*.5
+ if(z< -16 && z> -130)continue
  add(box,[0x6b4140,0x674039,0x78483a][j%3],0,-.15,z,4.4,.26,.483)
  for(const s of [-1,1]){
+ if(s===1&&z<=-12&&z>=-16)continue
  if(j%4===0)add(box,wood,s*2,.52,z,.17,1.2,.17)
  if(j%16===0){
  add(box,ink,s*2,1.19,z,.46,.15,.46)
@@ -114,14 +119,18 @@ for(let j=0;j<365;j++){
  }
 }
 for(const s of [-1,1]){
- for(const y of [.45,.96])add(box,wood,s*2,y,-85,.16,.14,182)
+ for(const y of [.45,.96]){
+  const end=s===1?-11.6:-16
+  add(box,wood,s*2,y,(6-end)/2+end,.16,.14,6-end)
+  add(box,wood,s*2,y,-153,.16,.14,46)
+ }
  for(let j=0;j<120;j++){
  const x=s*(7+rand()*16),z=5-rand()*204
  add(rock,0x39303b,x,-3,z,Math.min(5,Math.abs(x)-3),3+rand()*5,5,0,rand(),0)
  if(j%4===0)tree(x,0,z,4+rand()*8)
  }
 }
-gate(-11);gate(-81);gate(-151)
+gate(-7);gate(-151)
 tower(7,2,-47,5);tower(-8,2,-112,3);tower(8,3,-140,4);tower(0,1,-175,5)
 for(let j=0;j<230;j++){
  const s=j%2?1:-1,z=-rand()*181,x=s*(4.5+rand()*8)
@@ -131,12 +140,56 @@ for(let j=0;j<230;j++){
 }
 for(let j=0;j<7;j++)tree(j%2?5:-5,0,-4-j*24,10)
 const wind=valley(scene,add,rock,box,rand)
-for(const [geometry,items] of batches){
- const mesh=new T.InstancedMesh(geometry,surface(geometry,rock),items.length)
+const profile=[new T.Vector2(.09,-.64)]
+for(let i=0;i<10;i++){
+ const r=1-i*.09,y=i*.092-.5
+ profile.push(new T.Vector2(r,y),new T.Vector2(.48*r,y+.13))
+}
+profile.push(new T.Vector2(0,.56))
+const ridge=new T.LatheGeometry(profile,6)
+for(let k=0;k<520;k++){
+ const x=rand()*94-47,z=-42-rand()*32
+ const height=3+rand()*5
+ const y=2+Math.abs(x)*.19+Math.sin(x*.43)*1.6+rand()*2
+ add(ridge,0x223e37,x,y,z,.16*height,height,.16*height)
+}
+const ranges=[]
+for(const [geometry,all] of batches){
+ const material=surface(geometry,rock)
+ for(const end of [false,true]){
+ const items=all.filter(([matrix])=> (matrix.elements[14]<-96)===end)
+ if(!items.length)continue
+ const mesh=new T.InstancedMesh(geometry,material,items.length)
  items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
  scene.add(mesh)
+ ranges.push({mesh,end})
+ }
 }
-const outdoor=[...scene.children];const ambient=new T.HemisphereLight(0xfff3ec,0x987581,1.5);scene.add(ambient);const interior=castle(scene,renderer)
+const outside=new T.Group()
+ outside.add(...scene.children);scene.add(outside)
+ const garden=new T.Group();scene.add(garden)
+ const spray=fountain(garden)
+ const timber=new T.MeshLambertMaterial({color:0x734336})
+ for(const y of [.45,.96]){
+  const edge=new T.Mesh(new T.BoxGeometry(4,.13,.15),timber)
+  edge.position.set(0,y,-16);garden.add(edge)
+ }
+ for(let j=0;j<16;j++){
+  const plank=new T.Mesh(new T.BoxGeometry(.493,.23,4.45),timber)
+  plank.position.set(2.45+j*.5,-.15,-14);garden.add(plank)
+ }
+ for(const side of [-1,1]){
+  for(const y of [.45,.96]){
+   const rail=new T.Mesh(new T.BoxGeometry(8,.13,.15),timber)
+   rail.position.set(6,y,-14+side*2);garden.add(rail)
+  }
+  for(let j=0;j<5;j++){
+   const post=new T.Mesh(new T.BoxGeometry(.18,1.23,.18),timber)
+   post.position.set(2+j*2,.54,-14+side*2);garden.add(post)
+  }
+ }
+ garden.rotation.y=Math.PI/2;garden.position.set(14,0,-8)
+ const ambient=new T.HemisphereLight(0xfff3ec,0x987581,1.5);scene.add(ambient);const interior=castle(scene,renderer)
 const light=new T.DirectionalLight(0xffd493,2.2);light.position.set(6,9,-3);scene.add(light)
 
 const sky=document.createElement('canvas'),ctx=sky.getContext('2d')
@@ -145,7 +198,7 @@ texture.colorSpace=T.SRGBColorSpace
 scene.background=texture
 function size(){
  const w=innerWidth,h=innerHeight,mobile=w<740
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
+ renderer.setPixelRatio(Math.min(Math.max(1.1,devicePixelRatio),2,Math.sqrt(3200000/(w*h))))
  renderer.setSize(w,h)
  camera.setViewOffset(w,h,mobile?0:-w*.15,mobile?h*.14:0,w,h)
  texture.dispose();sky.width=w;sky.height=h
@@ -161,7 +214,8 @@ function size(){
  for(let x=0;x<=w;x++){
  let y=.36+j*.082-(mobile?.14:0)
  for(let k=1;k<170;k*=2)y+=.09*Math.sin(x/h*6*k+j*7+k*3)/k
- ctx.lineTo(x,(y+.003*Math.sin(x*47+j)+.005*Math.sin(x*.74))*h)
+ const pine=Math.pow(Math.abs(Math.sin(x*.36+j)),8)*(.009+.009*Math.sin(x*.055))
+ ctx.lineTo(x,(y-.002*Math.sin(x*47+j)-pine)*h)
  }
  ctx.lineTo(w,h);ctx.fillStyle=['#cc947d','#997372','#655661','#3c3847'][j];ctx.fill()
  }
@@ -173,7 +227,7 @@ leaves.frustumCulled=false;scene.add(leaves)
 let progress=0,last=0,previous=-1
 function render(now){
  requestAnimationFrame(render)
- if(now-last<14 || document.hidden)return
+ if(document.hidden)return
  const dt=Math.min(.08,(now-last)*.001);last=now
  const target=Math.max(0,Math.min(5,5*scrollY/(document.documentElement.scrollHeight-innerHeight)))
  if(reduce && previous===target)return
@@ -190,25 +244,58 @@ function render(now){
  const i=Math.round(progress)
  if(i!==current)chapter(i)
  const d=progress-i
- $('main').style.opacity=Math.min(1,Math.max(.16,2.25-Math.abs(d)*4.2))
- const travel=reduce?progress:progress-Math.sin(progress*2*Math.PI)*.085
+ const entering=progress<1
+ const ease=(a,b)=>T.MathUtils.smootherstep(progress,a,b)
+ const opacity=entering?1-ease(.035,.22)+ease(.76,.97):1-T.MathUtils.smootherstep(Math.abs(d),.09,.34)
+ $('main').style.opacity=opacity
+ $('main').style.visibility=opacity===0?'hidden':'visible'
+ // Ease off at the gate, then accelerate through the opening.
+ const travel=entering?progress+.045*Math.sin(2*Math.PI*progress):
+  progress-Math.sin(progress*2*Math.PI)*.038
  const time=reduce?0:now*.001
  camera.position.set(.82*Math.sin(travel*3.5),2.6+.62*Math.sin(travel*4.3),-travel*28)
  camera.rotation.set(.115+.055*Math.sin(travel*4),.09*Math.sin(travel*3.5)-.08*Math.sin(travel*5),.016*Math.sin(travel*4.8),'YXZ')
  clock.value=time
- const blend=interior(travel,time)
- const focus=blend*(1-T.MathUtils.smoothstep(Math.abs(travel-Math.round(travel)),.04,.33))
+ const path=approach(progress)
+ renderer.shadowMap.autoUpdate=travel>.36&&travel<4.68
+ const blend=interior(entering?path.distance/28:travel,time)
+ const focus=entering?ease(.77,.98):blend*(1-T.MathUtils.smootherstep(Math.abs(d),.005,.335))
  camera.position.x*=1-blend
  if(innerWidth<740){camera.position.x-=1.75*focus;camera.position.z+=1.95*focus}
  camera.position.y=T.MathUtils.lerp(camera.position.y,2.48,blend)
  camera.rotation.y=T.MathUtils.lerp(camera.rotation.y,-.73,focus)
  camera.rotation.x=T.MathUtils.lerp(camera.rotation.x,innerWidth<740?.026:.085,blend)
  camera.rotation.z*=1-blend
+ if(!entering){
+  // Reframe the doors during the dolly, then turn toward the next exhibit.
+  const center=1-focus
+  const offset=innerWidth<740?0:Math.atan(.30*camera.aspect*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
+  const arc=Math.sin(2*Math.PI*progress)*center*center*blend
+  camera.position.x-=.46*arc
+  camera.position.y-=.17*center*blend
+  camera.rotation.y-=offset*center*blend+.047*arc
+  camera.rotation.x-=center*blend*(innerWidth<740?.19:.066)
+  camera.rotation.z+=.009*arc
+ }
+ if(entering){
+  const mobile=innerWidth<740
+  const center=ease(.04,.28)
+  camera.position.set(path.x-(mobile?1.75*focus:0),2.6-.12*center,-path.distance+(mobile?1.95*focus:0))
+  const offset=mobile?0:Math.atan(.30*camera.aspect*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
+  camera.rotation.y=T.MathUtils.lerp(path.yaw-offset*center,-.73,focus)
+  camera.rotation.x=T.MathUtils.lerp(.115,mobile?-.065:.01,center)*(1-focus)+(mobile?.026:.085)*focus
+  camera.rotation.z=0
+ }
  ambient.intensity=1.5-blend*1.08;light.intensity=2.2-blend*2.07
  scene.fog.density=.026-blend*.018
- for(const o of outdoor)o.visible=travel<.65||travel>4.24
+ garden.visible=progress<.73
+ for(const {mesh,end} of ranges)mesh.visible=end!==garden.visible
+ outside.visible=garden.visible||travel>4.24
+ outside.rotation.y=garden.visible?Math.PI/2:0
+ outside.position.set(garden.visible?14:0,0,garden.visible?-8:0)
+ if(garden.visible)spray(time)
  leaves.visible=blend<.5
- wind(time,camera.position.z)
+ wind(time,garden.visible?path.x-14:camera.position.z)
  for(let j=0;j<leaves.count;j++){
  dummy.position.set(7*Math.sin(j*37+time*.32),10-(j*1.31+time*.59)%11,-((j*3.72+camera.position.z+180)%24)+camera.position.z)
  dummy.rotation.set(j+time*2,j*.11,time+j)
@@ -218,5 +305,6 @@ function render(now){
  renderer.render(scene,camera)
 }
 requestAnimationFrame(render)
+
 
 

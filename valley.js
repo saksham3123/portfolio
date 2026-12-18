@@ -62,6 +62,7 @@ export function valley(scene,add,rock,box,rand){
   scene.add(sprite);(lit?glows:mist).push({sprite,x,y})
  }
  for(let z=6;z>-174;z-=8)for(const s of [-1,1]){
+  if(z< -12&&z> -130)continue
   cloud(s*2,1.54,z+.24,2.1,2.1,true)
   cloud(s*6,rand()*3-1,z,21,3+rand()*6,false)
   for(const side of [-1,1])add(box,0x251413,s*2+.16*side,1.54,z+.17,.03,.62,.04)
@@ -94,7 +95,7 @@ export function valley(scene,add,rock,box,rand){
    #include <colorspace_fragment>
   }`
  })
- for(const [s,z,h] of [[1,-22,12],[-1,-56,16],[1,-73,14],[1,-105,18],[-1,-130,14],[1,-163,12]]){
+ for(const [s,z,h] of [[-1,-26,12],[-1,-56,16],[1,-73,14],[1,-105,18],[-1,-130,14],[1,-163,12]]){
   for(let k=0;k<9;k++)add(rock,0x363331,s*(5.3+k*.62),h-3.45,z-1.5,1.38,1.48,1.7,0,k,0)
   for(let k=0;k<12;k++)cloud(s*(5+rand()*4),rand()*1.8-.2,z+2+rand(),2+rand()*4,1+rand()*3,false)
   for(let j=0;j<20;j++){
