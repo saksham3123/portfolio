@@ -1,3 +1,4 @@
+import {finish} from './finish.js'
 import {approach,fountain} from './garden.js'
 import {castle,rooms} from './castle.js'
 import './mist.js'
@@ -50,6 +51,7 @@ chapter(0)
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,180)
 const renderer=new T.WebGLRenderer({canvas:$('canvas'),antialias:true})
 scene.background=new T.Color(0xffceb0)
+const draw=finish(renderer,camera,reduce)
 scene.fog=new T.FogExp2(0xb7ada1,.026)
 let seed=51
 const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -159,9 +161,12 @@ for(const [geometry,all] of batches){
  for(const end of [false,true]){
  const items=all.filter(([matrix])=> (matrix.elements[14]<-96)===end)
  if(!items.length)continue
+ // Front-to-back lets the depth buffer reject hidden fragments early.
+ items.sort(([a],[b])=>b.elements[14]-a.elements[14])
  const mesh=new T.InstancedMesh(geometry,material,items.length)
  items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
  scene.add(mesh)
+ mesh.castShadow=mesh.receiveShadow=geometry!==canopy
  ranges.push({mesh,end})
  }
 }
@@ -190,7 +195,15 @@ const outside=new T.Group()
  }
  garden.rotation.y=Math.PI/2;garden.position.set(14,0,-8)
  const ambient=new T.HemisphereLight(0xfff3ec,0x987581,1.5);scene.add(ambient);const interior=castle(scene,renderer)
-const light=new T.DirectionalLight(0xffd493,2.2);light.position.set(6,9,-3);scene.add(light)
+const light=new T.DirectionalLight(0xffbf81,3)
+light.castShadow=true
+light.shadow.mapSize.set(1024,1024)
+Object.assign(light.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:.5,far:75})
+light.shadow.camera.updateProjectionMatrix()
+light.shadow.normalBias=.055
+light.shadow.radius=2.5
+light.shadow.autoUpdate=false
+scene.add(light,light.target)
 
 const sky=document.createElement('canvas'),ctx=sky.getContext('2d')
 const texture=new T.CanvasTexture(sky)
@@ -257,6 +270,13 @@ function render(now){
  camera.rotation.set(.115+.055*Math.sin(travel*4),.09*Math.sin(travel*3.5)-.08*Math.sin(travel*5),.016*Math.sin(travel*4.8),'YXZ')
  clock.value=time
  const path=approach(progress)
+ const sunZ=travel>4.24?-136:-12
+ if(light.target.position.z!==sunZ){
+  light.target.position.set(0,0,sunZ)
+  light.position.set(14,13,sunZ-26)
+  light.shadow.needsUpdate=true
+  renderer.shadowMap.needsUpdate=true
+ }
  renderer.shadowMap.autoUpdate=travel>.36&&travel<4.68
  const blend=interior(entering?path.distance/28:travel,time)
  const focus=entering?ease(.77,.98):blend*(1-T.MathUtils.smootherstep(Math.abs(d),.005,.335))
@@ -286,7 +306,7 @@ function render(now){
   camera.rotation.x=T.MathUtils.lerp(.115,mobile?-.065:.01,center)*(1-focus)+(mobile?.026:.085)*focus
   camera.rotation.z=0
  }
- ambient.intensity=1.5-blend*1.08;light.intensity=2.2-blend*2.07
+ ambient.intensity=1.5-blend*1.08;light.intensity=3.05-blend*2.92
  scene.fog.density=.026-blend*.018
  garden.visible=progress<.73
  for(const {mesh,end} of ranges)mesh.visible=end!==garden.visible
@@ -295,14 +315,14 @@ function render(now){
  outside.position.set(garden.visible?14:0,0,garden.visible?-8:0)
  if(garden.visible)spray(time)
  leaves.visible=blend<.5
- wind(time,garden.visible?path.x-14:camera.position.z)
- for(let j=0;j<leaves.count;j++){
+ if(outside.visible)wind(time,garden.visible?path.x-14:camera.position.z)
+ if(leaves.visible)for(let j=0;j<leaves.count;j++){
  dummy.position.set(7*Math.sin(j*37+time*.32),10-(j*1.31+time*.59)%11,-((j*3.72+camera.position.z+180)%24)+camera.position.z)
  dummy.rotation.set(j+time*2,j*.11,time+j)
  dummy.scale.setScalar(1);dummy.updateMatrix();leaves.setMatrixAt(j,dummy.matrix)
  }
- leaves.instanceMatrix.needsUpdate=true
- renderer.render(scene,camera)
+ if(leaves.visible)leaves.instanceMatrix.needsUpdate=true
+ draw(scene)
 }
 requestAnimationFrame(render)
 

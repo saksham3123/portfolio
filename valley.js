@@ -34,11 +34,18 @@ export function surface(g,stone){
   s.uniforms.time=clock;s.uniforms.grain={value:noise}
   s.vertexShader='uniform float time; varying vec3 world;\n'+s.vertexShader.replace('#include <project_vertex>',`
     world=(instanceMatrix*vec4(transformed,1.)).xyz;
+    ${leaf?'world=(modelMatrix*vec4(world,1.)).xyz;':''}
     ${leaf?`transformed.x+=.063*sin(time*1.65+world.z*.8+world.y)*uv.y;
     transformed.y+=.045*cos(time*2.1+world.x+world.z)*uv.x;`:''}
     #include <project_vertex>`)
   s.fragmentShader='uniform sampler2D grain; varying vec3 world;\n'+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
+   ${leaf?`
+    // Thin-leaf transmission approximation for canopy cards.
+    vec3 ray=normalize(world-cameraPosition);
+    float back=pow(max(dot(ray,normalize(vec3(14.,13.,-26.))),0.),5.);
+    diffuseColor.rgb*=vec3(.95,.92,.87)+back*vec3(1.85,1.38,.64)*(1.2-diffuseColor.a*.62);
+   `:''}
    vec2 q=vec2(world.x+.71*world.z,world.y+world.z*.33);
    float f=texture2D(grain,q*vec2(${g===stone?'.28,.55':'.19,3.1'})).r;
    float fine=texture2D(grain,q*1.6).r;

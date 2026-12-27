@@ -204,13 +204,22 @@ export function castle(scene,renderer){
   const i=Math.floor(chapter),next=Math.min(3,i+1)
   const mix=T.MathUtils.smootherstep(chapter-i,.32,.85)
   const blend=T.MathUtils.smoothstep(distance,13,21)*(1-T.MathUtils.smoothstep(distance,120,130))
-  halls.forEach((g,j)=>g.visible=Math.abs(distance-28*(j+1))<33)
+  // Each hall starts ten units before its center. Load the next one
+  // just before the doors begin opening, including on reverse scroll.
+  halls.forEach(g=>{
+   const offset=distance+g.position.z
+   g.visible=(g===halls[0]||offset>=-21)&&offset<=29
+  })
   front.visible=distance<22
   for(const {door,side,z} of doors){
    const gap=Math.abs(distance+z)
+   door.parent.visible=gap<39
+   if(!door.parent.visible)continue
    const open=z===-18?1-T.MathUtils.smootherstep(gap,.96,5.8):1-T.MathUtils.smootherstep(gap,2,10)
    door.position.x=side*(1+2.05*open)
   }
+  // The rotating rings and swinging lanterns also cast moving shadows.
+  key.shadow.autoUpdate=!key.shadow.map||blend>0&&(key.position.z!==-distance+.4||halls[1].visible||halls[3].visible)
   key.position.set(-2,5.3,-distance+.4);key.target.position.set(4,1,-distance-5)
   key.color.set(pools[i]).lerp(transition.set(pools[next]),mix);key.intensity=blend*185
   fill.position.set(2,2.3,-distance-3);fill.color.set(accents[i]).lerp(transition.set(accents[next]),mix);fill.intensity=blend*(24+Math.sin(time*4))
